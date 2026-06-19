@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>С днём рождения, Папа!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        /* Фоновый холст для эффектов (салют и конфетти) */
+        #effectsCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* --- Конверт --- */
+        .envelope-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.5s ease;
+            z-index: 10;
+        }
+        .envelope-wrapper:hover {
+            transform: scale(1.03);
+        }
+        .envelope {
+            position: relative;
+            width: 320px;
+            height: 220px;
+            background: #1e3d4a;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        .envelope-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-left: 160px solid transparent;
+            border-right: 160px solid transparent;
+            border-top: 120px solid #d4af37;
+            transform-origin: top;
+            transition: transform 0.6s ease;
+            z-index: 3;
+        }
+        .envelope-front {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            border-left: 160px solid transparent;
+            border-right: 160px solid transparent;
+            border-bottom: 110px solid #254b5c;
+            z-index: 2;
+            border-radius: 0 0 10px 10px;
+        }
+        .envelope-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 130px;
+            color: #d4af37;
+            font-weight: 600;
+            letter-spacing: 1px;
+            z-index: 4;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+        .letter-preview {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            height: 140px;
+            background: #fafafa;
+            border-radius: 5px;
+            z-index: 1;
+            transition: transform 0.6s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #203a43;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        /* Анимация открытия конверта */
+        .envelope-wrapper.open .envelope-top {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+        .envelope-wrapper.open .letter-preview {
+            transform: translateY(-80px);
+        }
+
+        /* --- Основная карточка открытки --- */
+        .card-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px 30px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            display: none; /* Изначально скрыта, пока закрыт конверт */
+            opacity: 0;
+            transform: translateY(40px) rotateX(10deg);
+            transition: opacity 1s ease, transform 1s ease;
+            transform-style: preserve-3d;
+        }
+
+        .card-container.show {
+            display: block;
+            animation: cardAppear 1s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes cardAppear {
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0);
+            }
+        }
+
+        /* Рамка для фотографии папы */
+        .photo-wrapper {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 25px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid #d4af37;
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.3);
+            background-color: #203a43;
+            transition: transform 0.3s ease;
+        }
+        .photo-wrapper:hover {
+            transform: scale(1.05);
+        }
+        .photo-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #d4af37;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #b0bec5;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+
+        .wishes {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #e0e0e0;
+            margin-bottom: 30px;
+            text-align: left;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid #d4af37;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .wishes p {
+            margin-bottom: 15px;
+        }
+        .wishes p:last-child {
+            margin-bottom: 0;
+        }
+
+        .signature {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #d4af37;
+            font-style: italic;
+            margin-bottom: 30px;
+        }
+
+        /* --- Кнопки интерактива --- */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #d4af37, #aa820a);
+            border: none;
+            color: #0f2027;
+            padding: 12px 24px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.5);
+            background: linear-gradient(135deg, #f1cc4f, #d4af37);
+        }
+        .btn:active {
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: none;
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+            box-shadow: none;
+        }
+
+        /* --- Музыкальный плеер --- */
+        .music-player {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(15, 32, 39, 0.8);
+            border: 1px solid rgba(214, 175, 55, 0.4);
+            padding: 10px;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        .music-player:hover {
+            transform: scale(1.1);
+            border-color: #d4af37;
+        }
+        .music-icon {
+            fill: #d4af37;
+            width: 24px;
+            height: 24px;
+        }
+        .music-player.playing {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+
+        /* --- Секретное всплывающее окно --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: #162e3b;
+            border: 2px solid #d4af37;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            transform: scale(0.7);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .modal-overlay.open .modal-content {
+            transform: scale(1);
+        }
+        .modal-title {
+            color: #d4af37;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .memory-list {
+            text-align: left;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            color: #e0e0e0;
+        }
+        .memory-item {
+            margin-bottom: 10px;
+            position: relative;
+            padding-left: 20px;
+        }
+        .memory-item::before {
+            content: "✨";
+            position: absolute;
+            left: 0;
+            color: #d4af37;
+        }
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            color: #b0bec5;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .close-modal:hover {
+            color: #fff;
+        }
+
+        /* Адаптивность под мобильные телефоны */
+        @media (max-width: 480px) {
+            .card-container { padding: 30px 20px; }
+            h1 { font-size: 2rem; }
+            .wishes { font-size: 1rem; padding: 15px; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="effectsCanvas"></canvas>
+
+    <div class="envelope-wrapper" id="envelopeWrapper">
+        <div class="envelope-top"></div>
+        <div class="letter-preview">Открыть 💌</div>
+        <div class="envelope">
+            <div class="envelope-text">Для лучшего Папы</div>
+        </div>
+        <div class="envelope-front"></div>
+    </div>
+
+    <div class="card-container" id="mainCard">
+        <div class="photo-wrapper">
+            <img src="father.jpg" alt="Любимый Папа">
+        </div>
+
+        <h1>С днём рождения, Папа!</h1>
+        <div class="subtitle">Лучшему отцу на свете</div>
+
+        <div class="wishes">
+            <p>Дорогой папа! От всего сердца поздравляю тебя с этим замечательным днём!</p>
+            <p>Спасибо тебе за твою поддержку, мудрость и за то, что ты всегда являешься для меня примером надёжности и силы. Твой жизненный опыт и советы бесценны.</p>
+            <p>Желаю тебе крепкого здоровья, неиссякаемой энергии, уверенности в завтрашнем дне и побольше поводов для искренних улыбок. Пусть всё задуманное легко сбывается!</p>
+        </div>
+
+        <div class="signature">
+            С огромным уважением и любовью, <br> твой сын
+        </div>
+
+        <div class="btn-group">
+            <button class="btn" id="surpriseBtn">🎉 Запустить салют</button>
+            <button class="btn btn-secondary" id="memoriesBtn">✨ Наши воспоминания</button>
+        </div>
+    </div>
+
+    <div class="music-player" id="musicPlayer" title="Включить/выключить музыку">
+        <svg class="music-icon" viewBox="0 0 24 24">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+        <audio id="bgAudio" src="music.mp3" loop></audio>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <button class="close-modal" id="closeModal">&times;</button>
+            <div class="modal-title">❤️ Спасибо тебе за...</div>
+            <div class="memory-list">
+                <div class="memory-item">Самые мудрые жизненные советы и поддержку в любой ситуации.</div>
+                <div class="memory-item">Весёлые поездки, душевные разговоры и семейные традиции.</div>
+                <div class="memory-item">То, что научил меня никогда не сдаваться и оставаться честным.</div>
+                <div class="memory-item">Твою крепкую руку, отличное чувство юмора и доброе сердце.</div>
+            </div>
+            <button class="btn" id="modalCloseBtn">Обнять!</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Скрипт: Открытие конверта ---
+        const envelopeWrapper = document.getElementById('envelopeWrapper');
+        const mainCard = document.getElementById('mainCard');
+        
+        envelopeWrapper.addEventListener('click', () => {
+            envelopeWrapper.classList.add('open');
+            setTimeout(() => {
+                envelopeWrapper.style.display = 'none';
+                mainCard.classList.add('show');
+                initConfetti(); // Старт золотого конфетти при открытии
+            }, 800);
+        });
+
+        // --- Скрипт: Музыка ---
+        const musicPlayer = document.getElementById('musicPlayer');
+        const bgAudio = document.getElementById('bgAudio');
+        
+        musicPlayer.addEventListener('click', () => {
+            if (bgAudio.paused) {
+                bgAudio.play().catch(e => console.log("Музыка запустится после первого взаимодействия"));
+                musicPlayer.classList.add('playing');
+            } else {
+                bgAudio.pause();
+                musicPlayer.classList.remove('playing');
+            }
+        });
+
+        // --- Скрипт: Окно благодарностей ---
+        const memoriesBtn = document.getElementById('memoriesBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const closeModal = document.getElementById('closeModal');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+        memoriesBtn.addEventListener('click', () => modalOverlay.classList.add('open'));
+        closeModal.addEventListener('click', () => modalOverlay.classList.remove('open'));
+        modalCloseBtn.addEventListener('click', () => modalOverlay.classList.remove('open'));
+
+        // --- Скрипт: 3D эффект наклона открытки за мышкой ---
+        mainCard.addEventListener('mousemove', (e) => {
+            const cardRect = mainCard.getBoundingClientRect();
+            const cardX = cardRect.left + cardRect.width / 2;
+            const cardY = cardRect.top + cardRect.height / 2;
+            const mouseX = e.clientX - cardX;
+            const mouseY = e.clientY - cardY;
+            
+            const rotateX = -(mouseY / (cardRect.height / 2)) * 8;
+            const rotateY = (mouseX / (cardRect.width / 2)) * 8;
+            
+            mainCard.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        });
+
+        mainCard.addEventListener('mouseleave', () => {
+            mainCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+
+
+        // --- АНИМАЦИИ НА CANVAS: Конфетти и Салюты ---
+        const canvas = document.getElementById('effectsCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let particles = [];
+        const colors = ['#d4af37', '#f1cc4f', '#ffffff', '#2c5364', '#e0e0e0'];
+
+        // Конфетти
+        function initConfetti() {
+            for (let i = 0; i < 60; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * canvas.height,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+                    tiltAngle: 0,
+                    speed: Math.random() * 2 + 1
+                });
+            }
+        }
+
+        // Салюты
+        function createFirework(x, y) {
+            const count = 40;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 / count) * i + Math.random() * 0.5;
+                const speed = Math.random() * 5 + 3;
+                particles.push({
+                    x: x,
+                    y: y,
+                    type: 'firework',
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: Math.random() * 3 + 2,
+                    alpha: 1,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    gravity: 0.08
+                });
+            }
+        }
+
+        // Кнопка салюта
+        document.getElementById('surpriseBtn').addEventListener('click', () => {
+            const w = canvas.width;
+            const h = canvas.height;
+            createFirework(w * 0.3, h * 0.4);
+            setTimeout(() => createFirework(w * 0.7, h * 0.3), 200);
+            setTimeout(() => createFirework(w * 0.5, h * 0.5), 400);
+        });
+
+        // Главный цикл прорисовки
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                let p = particles[i];
+                
+                if (p.type === 'firework') {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.alpha -= 0.015;
+                    
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, true);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                    ctx.restore();
+                    
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        i--;
+                    }
+                } else {
+                    p.tiltAngle += p.tiltAngleIncremental;
+                    p.y += p.speed;
+                    p.x += Math.sin(p.tiltAngle);
+                    p.tilt = Math.sin(p.tiltAngle - i / 3) * 15;
+                    
+                    ctx.beginPath();
+                    ctx.lineWidth = p.r;
+                    ctx.strokeStyle = p.color;
+                    ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                    ctx.stroke();
+                    
+                    if (p.y > canvas.height) {
+                        if (Math.random() > 0.3) {
+                            particles[i] = {
+                                x: Math.random() * canvas.width,
+                                y: -20,
+                                r: p.r,
+                                d: p.d,
+                                color: p.color,
+                                tilt: p.tilt,
+                                tiltAngleIncremental: p.tiltAngleIncremental,
+                                tiltAngle: 0,
+                                speed: p.speed
+                            };
+                        } else {
+                            particles.splice(i, 1);
+                            i--;
+                        }
+                    }
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+    </script>
+</body>
+</html>
